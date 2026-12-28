@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Collaborative Pixel Canvas</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --error: #f87171;
+      --success: #4ade80;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, var(--bg) 65%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 560px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .header-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .connection-pill,
+    .online-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+
+    .online-pill {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fbbf24;
+    }
+
+    .dot.connected {
+      background: var(--success);
+    }
+
+    .dot.disconnected {
+      background: var(--error);
+    }
+
+    .hud-bar {
+      width: 100%;
+      max-width: 500px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .zoom-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .zoom-btn {
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease, opacity 0.12s ease;
+    }
+
+    .zoom-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.15);
+    }
+
+    .zoom-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .zoom-readout {
+      min-width: 44px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .canvas-wrapper {
+      width: 100%;
+      max-width: 500px;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      background: #ffffff;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    canvas.panning {
+      cursor: grabbing;
+    }
+
+    .palette {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+      padding: 0;
+    }
+
+    .swatch:hover {
+      transform: translateY(-2px);
+    }
+
+    .swatch.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45);
+      transform: scale(1.1);
+    }
+
+    .status-bar {
+      width: 100%;
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    #status-message {
+      transition: color 0.15s ease;
+    }
+
+    #status-message.error {
+      color: var(--error);
+      font-weight: 600;
+    }
+
+    #status-message.ok {
+      color: var(--success);
+    }
+
+    #coords-readout {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Pixel Canvas (100×100)</h1>
+      <div class="header-badges">
+        <div class="online-pill" aria-live="polite">
+          <span id="online-text">0 online</span>
+        </div>
+        <div class="connection-pill">
+          <span id="conn-dot" class="dot"></span>
+          <span id="conn-text">Connecting...</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="hud-bar">
+      <div class="zoom-controls" aria-label="Zoom controls">
+        <button type="button" id="zoom-out" class="zoom-btn" aria-label="Zoom out">-</button>
+        <span id="zoom-level" class="zoom-readout">1.0x</span>
+        <button type="button" id="zoom-in" class="zoom-btn" aria-label="Zoom in">+</button>
+        <button type="button" id="zoom-reset" class="zoom-btn" aria-label="Reset zoom and pan">Reset</button>
+      </div>
+      <span class="hud-hint">Scroll to zoom · Drag to pan</span>
+    </div>
+
+    <div class="canvas-wrapper">
+      <canvas id="pixel-canvas" width="1000" height="1000" aria-label="100 by 100 collaborative pixel canvas"></canvas>
+    </div>
+
+    <div class="palette" id="palette" role="radiogroup" aria-label="Color palette"></div>
+
+    <div class="status-bar">
+      <span id="status-message">Select a color and click a cell to place a pixel.</span>
+      <span id="coords-readout">x: -, y: -</span>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const GRID_SIZE = 100;
+      const PIXEL_SIZE = 10;
+      const WORLD_SIZE = GRID_SIZE * PIXEL_SIZE;
+      const MIN_ZOOM = 1;
+      const MAX_ZOOM = 6;
+      const ZOOM_STEP = 1.25;
+      const DRAG_THRESHOLD_PX = 4;
+
+      const COLORS = [
+        { name: "Black", value: "#000000" },
+        { name: "White", value: "#ffffff" },
+        { name: "Red", value: "#ef4444" },
+        { name: "Orange", value: "#f97316" },
+        { name: "Yellow", value: "#eab308" },
+        { name: "Green", value: "#22c55e" },
+        { name: "Blue", value: "#3b82f6" },
+        { name: "Purple", value: "#a855f7" }
+      ];
+
+      const canvas = document.getElementById("pixel-canvas");
+      const ctx = canvas.getContext("2d");
+      const bufferCanvas = document.createElement("canvas");
+      bufferCanvas.width = GRID_SIZE;
+      bufferCanvas.height = GRID_SIZE;
+      const bufferCtx = bufferCanvas.getContext("2d");
+
+      const paletteEl = document.getElementById("palette");
+      const statusEl = document.getElementById("status-message");
+      const coordsEl = document.getElementById("coords-readout");
+      const connDot = document.getElementById("conn-dot");
+      const connText = document.getElementById("conn-text");
+      const onlineText = document.getElementById("online-text");
+      const zoomInBtn = document.getElementById("zoom-in");
+      const zoomOutBtn = document.getElementById("zoom-out");
+      const zoomResetBtn = document.getElementById("zoom-reset");
+      const zoomLevelEl = document.getElementById("zoom-level");
+
+      const INITIAL_RECONNECT_MS = 1000;
+      const MAX_RECONNECT_MS = 10000;
+
+      let selectedColor = COLORS[0].value;
+      let socket = null;
+      let statusTimeout = null;
+      let reconnectDelay = INITIAL_RECONNECT_MS;
+      let reconnectTimer = null;
+
+      let zoom = MIN_ZOOM;
+      let panX = 0;
+      let panY = 0;
+
+      let isDragging = false;
+      let hasPanned = false;
+      let dragStartClientX = 0;
+      let dragStartClientY = 0;
+      let panStartX = 0;
+      let panStartY = 0;
+
+      function clampPan(value, currentZoom) {
+        const minPan = WORLD_SIZE * (1 - currentZoom);
+        return Math.min(0, Math.max(minPan, value));
+      }
+
+      function updateZoomHud() {
+        zoomLevelEl.textContent = `${zoom.toFixed(1)}x`;
+        zoomOutBtn.disabled = zoom <= MIN_ZOOM;
+        zoomInBtn.disabled = zoom >= MAX_ZOOM;
+        zoomResetBtn.disabled = zoom === MIN_ZOOM && panX === 0 && panY === 0;
+      }
+
+      function render() {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.save();
+        ctx.translate(panX, panY);
+        ctx.scale(zoom, zoom);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(bufferCanvas, 0, 0, WORLD_SIZE, WORLD_SIZE);
+
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+        ctx.lineWidth = 1 / zoom;
+        ctx.beginPath();
+        for (let i = 0; i <= GRID_SIZE; i++) {
+          const pos = i * PIXEL_SIZE;
+          ctx.moveTo(pos, 0);
+          ctx.lineTo(pos, WORLD_SIZE);
+          ctx.moveTo(0, pos);
+          ctx.lineTo(WORLD_SIZE, pos);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        updateZoomHud();
+      }
+
+      function clearCanvas() {
+        bufferCtx.fillStyle = "#ffffff";
+        bufferCtx.fillRect(0, 0, GRID_SIZE, GRID_SIZE);
+        render();
+      }
+
+      function setPixelBuffer(x, y, color) {
+        if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) return;
+        bufferCtx.fillStyle = color;
+        bufferCtx.fillRect(x, y, 1, 1);
+      }
+
+      function drawPixel(x, y, color) {
+        setPixelBuffer(x, y, color);
+        render();
+      }
+
+      function zoomAt(targetZoom, anchorCanvasX, anchorCanvasY) {
+        const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, targetZoom));
+        if (nextZoom === zoom) return;
+
+        const worldX = (anchorCanvasX - panX) / zoom;
+        const worldY = (anchorCanvasY - panY) / zoom;
+
+        zoom = nextZoom;
+        panX = clampPan(anchorCanvasX - worldX * zoom, zoom);
+        panY = clampPan(anchorCanvasY - worldY * zoom, zoom);
+        render();
+      }
+
+      function resetView() {
+        zoom = MIN_ZOOM;
+        panX = 0;
+        panY = 0;
+        render();
+      }
+
+      function setStatus(message, type) {
+        clearTimeout(statusTimeout);
+        statusEl.textContent = message;
+        statusEl.className = type ? type : "";
+        if (type === "error" || type === "ok") {
+          statusTimeout = setTimeout(() => {
+            statusEl.textContent = "Click any cell to place a pixel (2s cooldown).";
+            statusEl.className = "";
+          }, 2500);
+        }
+      }
+
+      function buildPalette() {
+        COLORS.forEach((item, index) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "swatch" + (index === 0 ? " active" : "");
+          btn.style.backgroundColor = item.value;
+          btn.title = item.name;
+          btn.setAttribute("aria-label", item.name);
+          btn.setAttribute("aria-pressed", index === 0 ? "true" : "false");
+
+          btn.addEventListener("click", () => {
+            selectedColor = item.value;
+            document.querySelectorAll(".swatch").forEach((el) => {
+              el.classList.remove("active");
+              el.setAttribute("aria-pressed", "false");
+            });
+            btn.classList.add("active");
+            btn.setAttribute("aria-pressed", "true");
+          });
+
+          paletteEl.appendChild(btn);
+        });
+      }
+
+      function getCanvasPoint(event) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        return {
+          canvasX: (event.clientX - rect.left) * scaleX,
+          canvasY: (event.clientY - rect.top) * scaleY,
+          scaleX,
+          scaleY
+        };
+      }
+
+      function getGridCoordinates(event) {
+        const { canvasX, canvasY } = getCanvasPoint(event);
+        const worldX = (canvasX - panX) / zoom;
+        const worldY = (canvasY - panY) / zoom;
+        const x = Math.floor(worldX / PIXEL_SIZE);
+        const y = Math.floor(worldY / PIXEL_SIZE);
+        return { x, y };
+      }
+
+      function connectWebSocket() {
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = null;
+        }
+
+        const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const wsUrl = `${protocol}//${window.location.host}/ws`;
+        socket = new WebSocket(wsUrl);
+
+        connDot.className = "dot";
+        connText.textContent = "Connecting...";
+
+        socket.addEventListener("open", () => {
+          reconnectDelay = INITIAL_RECONNECT_MS;
+          connDot.className = "dot connected";
+          connText.textContent = "Live";
+        });
+
+        socket.addEventListener("message", (event) => {
+          let data;
+          try {
+            data = JSON.parse(event.data);
+          } catch {
+            return;
+          }
+
+          if (data.type === "init" && data.pixels) {
+            bufferCtx.fillStyle = "#ffffff";
+            bufferCtx.fillRect(0, 0, GRID_SIZE, GRID_SIZE);
+            for (const [key, color] of Object.entries(data.pixels)) {
+              const parts = key.split(":");
+              if (parts.length !== 2) continue;
+              const x = Number.parseInt(parts[0], 10);
+              const y = Number.parseInt(parts[1], 10);
+              if (!Number.isNaN(x) && !Number.isNaN(y)) {
+                setPixelBuffer(x, y, color);
+              }
+            }
+            render();
+          } else if (data.type === "update") {
+            drawPixel(data.x, data.y, data.color);
+          } else if (data.type === "presence" && typeof data.count === "number") {
+            onlineText.textContent = `${data.count} online`;
+          } else if (data.type === "error") {
+            setStatus(data.message || "Action blocked.", "error");
+          }
+        });
+
+        socket.addEventListener("close", () => {
+          const delay = reconnectDelay;
+          reconnectDelay = Math.min(reconnectDelay * 2, MAX_RECONNECT_MS);
+          connDot.className = "dot disconnected";
+          connText.textContent = `Reconnecting in ${Math.round(delay / 1000)}s...`;
+          reconnectTimer = setTimeout(connectWebSocket, delay);
+        });
+
+        socket.addEventListener("error", () => {
+          connDot.className = "dot disconnected";
+          connText.textContent = "Connection error";
+        });
+      }
+
+      function placePixelAtEvent(event) {
+        if (!socket || socket.readyState !== WebSocket.OPEN) {
+          setStatus("Not connected to server yet.", "error");
+          return;
+        }
+        const { x, y } = getGridCoordinates(event);
+        if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) {
+          return;
+        }
+        socket.send(JSON.stringify({ x, y, color: selectedColor }));
+      }
+
+      canvas.addEventListener("wheel", (event) => {
+        event.preventDefault();
+        const { canvasX, canvasY } = getCanvasPoint(event);
+        const factor = event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP;
+        zoomAt(zoom * factor, canvasX, canvasY);
+      }, { passive: false });
+
+      canvas.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0 && event.pointerType === "mouse") return;
+        isDragging = true;
+        hasPanned = false;
+        dragStartClientX = event.clientX;
+        dragStartClientY = event.clientY;
+        panStartX = panX;
+        panStartY = panY;
+        canvas.setPointerCapture(event.pointerId);
+      });
+
+      canvas.addEventListener("pointermove", (event) => {
+        const { x, y } = getGridCoordinates(event);
+        if (x >= 0 && x < GRID_SIZE && y >= 0 && y < GRID_SIZE) {
+          coordsEl.textContent = `x: ${x}, y: ${y}`;
+        } else {
+          coordsEl.textContent = "x: -, y: -";
+        }
+
+        if (!isDragging) return;
+        const dxClient = event.clientX - dragStartClientX;
+        const dyClient = event.clientY - dragStartClientY;
+        if (!hasPanned && Math.hypot(dxClient, dyClient) > DRAG_THRESHOLD_PX) {
+          hasPanned = true;
+          canvas.classList.add("panning");
+        }
+
+        if (hasPanned) {
+          const { scaleX, scaleY } = getCanvasPoint(event);
+          panX = clampPan(panStartX + dxClient * scaleX, zoom);
+          panY = clampPan(panStartY + dyClient * scaleY, zoom);
+          render();
+        }
+      });
+
+      canvas.addEventListener("pointerup", (event) => {
+        if (!isDragging) return;
+        isDragging = false;
+        canvas.classList.remove("panning");
+        if (canvas.hasPointerCapture(event.pointerId)) {
+          canvas.releasePointerCapture(event.pointerId);
+        }
+        if (!hasPanned && (event.button === 0 || event.pointerType !== "mouse")) {
+          placePixelAtEvent(event);
+        }
+      });
+
+      canvas.addEventListener("pointercancel", (event) => {
+        isDragging = false;
+        hasPanned = false;
+        canvas.classList.remove("panning");
+        if (canvas.hasPointerCapture(event.pointerId)) {
+          canvas.releasePointerCapture(event.pointerId);
+        }
+      });
+
+      canvas.addEventListener("pointerleave", () => {
+        if (!isDragging) {
+          coordsEl.textContent = "x: -, y: -";
+        }
+      });
+
+      zoomInBtn.addEventListener("click", () => {
+        zoomAt(zoom * ZOOM_STEP, canvas.width / 2, canvas.height / 2);
+      });
+
+      zoomOutBtn.addEventListener("click", () => {
+        zoomAt(zoom / ZOOM_STEP, canvas.width / 2, canvas.height / 2);
+      });
+
+      zoomResetBtn.addEventListener("click", resetView);
+
+      clearCanvas();
+      buildPalette();
+      connectWebSocket();
+    })();
+  </script>
+</body>
+</html>
