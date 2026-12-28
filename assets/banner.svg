@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070b14"/>
+      <stop offset="50%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#130d24"/>
+    </linearGradient>
+    <radialGradient id="glowCyan" cx="78%" cy="48%" r="38%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowMagenta" cx="25%" cy="30%" r="45%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#a78bfa"/>
+      <stop offset="100%" stop-color="#f472b6"/>
+    </linearGradient>
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#000000" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="360" rx="16" fill="url(#bgGrad)"/>
+  <rect width="1200" height="360" rx="16" fill="url(#glowCyan)"/>
+  <rect width="1200" height="360" rx="16" fill="url(#glowMagenta)"/>
+  <rect x="1" y="1" width="1198" height="358" rx="15" fill="none" stroke="#1e293b" stroke-width="2"/>
+
+  <g stroke="#1e293b" stroke-width="1" opacity="0.55">
+    <line x1="680" y1="360" x2="1200" y2="60"/>
+    <line x1="760" y1="360" x2="1200" y2="106"/>
+    <line x1="840" y1="360" x2="1200" y2="152"/>
+    <line x1="920" y1="360" x2="1200" y2="198"/>
+    <line x1="1180" y1="360" x2="660" y2="60"/>
+    <line x1="1100" y1="360" x2="660" y2="106"/>
+    <line x1="1020" y1="360" x2="660" y2="152"/>
+    <line x1="940" y1="360" x2="660" y2="198"/>
+  </g>
+
+  <g transform="translate(64, 82)">
+    <rect x="0" y="0" width="248" height="28" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="16" y="19" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#38bdf8" letter-spacing="1.5">DISTRIBUTED CANVAS ENGINE</text>
+
+    <text x="3" y="83" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="44" font-weight="900" fill="#020617" letter-spacing="-0.5">REAL-TIME PIXEL CANVAS</text>
+    <text x="0" y="80" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="44" font-weight="900" fill="url(#titleGrad)" letter-spacing="-0.5">REAL-TIME PIXEL CANVAS</text>
+
+    <text x="0" y="118" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="17" fill="#94a3b8">
+      Multiplayer collaborative grid powered by WebSockets, Redis Pub/Sub &amp; PostgreSQL
+    </text>
+
+    <g transform="translate(0, 152)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">
+      <rect x="0" y="4" width="106" height="32" rx="6" fill="#0369a1"/>
+      <rect x="0" y="0" width="106" height="32" rx="6" fill="#0ea5e9"/>
+      <text x="53" y="20" text-anchor="middle" fill="#ffffff">FASTAPI</text>
+
+      <rect x="120" y="4" width="116" height="32" rx="6" fill="#5b21b6"/>
+      <rect x="120" y="0" width="116" height="32" rx="6" fill="#8b5cf6"/>
+      <text x="178" y="20" text-anchor="middle" fill="#ffffff">WEBSOCKETS</text>
+
+      <rect x="250" y="4" width="96" height="32" rx="6" fill="#be123c"/>
+      <rect x="250" y="0" width="96" height="32" rx="6" fill="#f43f5e"/>
+      <text x="298" y="20" text-anchor="middle" fill="#ffffff">REDIS</text>
+
+      <rect x="360" y="4" width="122" height="32" rx="6" fill="#047857"/>
+      <rect x="360" y="0" width="122" height="32" rx="6" fill="#10b981"/>
+      <text x="421" y="20" text-anchor="middle" fill="#ffffff">POSTGRESQL</text>
+    </g>
+  </g>
+
+  <g filter="url(#dropShadow)">
+    <ellipse cx="930" cy="306" rx="96" ry="22" fill="#020617" opacity="0.75"/>
+
+    <polygon points="930,75 974,100 930,125 886,100" fill="#22d3ee" stroke="#0f172a" stroke-width="1.5"/>
+    <polygon points="974,100 1018,125 974,150 930,125" fill="#f472b6" stroke="#0f172a" stroke-width="1.5"/>
+    <polygon points="886,100 930,125 886,150 842,125" fill="#a78bfa" stroke="#0f172a" stroke-width="1.5"/>
+    <polygon points="930,125 974,150 930,175 886,150" fill="#34d399" stroke="#0f172a" stroke-width="1.5"/>
+
+    <polygon points="842,125 886,150 886,200 842,175" fill="#7c3aed" stroke="#0f172a" stroke-width="1.5"/>
+    <polygon points="886,150 930,175 930,225 886,200" fill="#059669" stroke="#0f172a" stroke-width="1.5"/>
+    <polygon points="842,175 886,200 886,250 842,225" fill="#0891b2" stroke="#0f172a" stroke-width="1.5"/>
+    <polygon points="886,200 930,225 930,275 886,250" fill="#db2777" stroke="#0f172a" stroke-width="1.5"/>
+
+    <polygon points="930,175 974,150 974,200 930,225" fill="#047857" stroke="#0f172a" stroke-width="1.5"/>
+    <polygon points="974,150 1018,125 1018,175 974,200" fill="#be185d" stroke="#0f172a" stroke-width="1.5"/>
+    <polygon points="930,225 974,200 974,250 930,275" fill="#5b21b6" stroke="#0f172a" stroke-width="1.5"/>
+    <polygon points="974,200 1018,175 1018,225 974,250" fill="#0e7490" stroke="#0f172a" stroke-width="1.5"/>
+
+    <g transform="translate(-135, -35) scale(0.42)">
+      <polygon points="930,75 1018,125 930,175 842,125" fill="#38bdf8" stroke="#0f172a" stroke-width="3"/>
+      <polygon points="842,125 930,175 930,275 842,225" fill="#0284c7" stroke="#0f172a" stroke-width="3"/>
+      <polygon points="930,175 1018,125 1018,225 930,275" fill="#0369a1" stroke="#0f172a" stroke-width="3"/>
+    </g>
+
+    <g transform="translate(725, 18) scale(0.36)">
+      <polygon points="930,75 1018,125 930,175 842,125" fill="#f472b6" stroke="#0f172a" stroke-width="3"/>
+      <polygon points="842,125 930,175 930,275 842,225" fill="#db2777" stroke="#0f172a" stroke-width="3"/>
+      <polygon points="930,175 1018,125 1018,225 930,275" fill="#9d174d" stroke="#0f172a" stroke-width="3"/>
+    </g>
+  </g>
+</svg>
