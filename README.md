@@ -199,27 +199,25 @@ Docker Compose waits for `redis` (`redis-cli ping`) and `postgres` (`pg_isready 
 
 ## ☁️ Production Deployment (Render)
 
-You can deploy the stack on [Render](https://render.com/) using managed data services plus a Web Service and Static Site:
+You can deploy the full app as a **single Render Web Service** (no Nginx needed) backed by managed PostgreSQL and Redis — FastAPI serves `frontend/` directly on `/` via `StaticFiles(html=True)` and handles `/ws` on the same origin:
 
 1. **PostgreSQL (Render Postgres)**
    - Create a managed PostgreSQL instance and copy its **Internal Database URL** for `DATABASE_URL`.
    - The `pixels` table is automatically created on backend startup via FastAPI's `lifespan` hook.
 
 2. **Redis (Render Key Value)**
-   - Create a managed Redis-compatible Key Value instance and note its internal connection URL (`REDIS_URL`).
-   - *Important:* `backend/main.py` currently connects with `aioredis.Redis(host="redis", port=6379, decode_responses=True)`. Before deploying to Render's managed Key Value service, update `lifespan()` to read `REDIS_URL` from the environment (e.g., `aioredis.from_url(os.getenv("REDIS_URL", "redis://redis:6379"), decode_responses=True)`).
+   - Create a managed Redis-compatible Key Value instance and copy its internal connection URL for `REDIS_URL`.
+   - `backend/main.py` connects using `aioredis.from_url(REDIS_URL, decode_responses=True)`.
 
-3. **Backend API (Render Web Service — Docker)**
-   - Root Directory: `backend` (uses `backend/Dockerfile`)
-   - Environment Variables:
+3. **Web Service (FastAPI + Static Frontend)**
+   - **Root Directory:** *(leave blank — repo root, so `frontend/` sits beside `backend/`)*
+   - **Build Command:** `pip install -r backend/requirements.txt`
+   - **Start Command:** `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
+   - **Health Check Path:** `/health`
+   - **Environment Variables:**
      - `DATABASE_URL` → Internal Database URL from Step 1
-     - `REDIS_URL` → Internal Redis URL from Step 2 (after updating `lifespan()`)
-   - Health Check Path: `/health`
-   - Ensure the start command binds to Render's `$PORT` (or set `PORT=8000`).
-
-4. **Frontend (Render Static Site)**
-   - Publish Directory: `frontend`
-   - Add a **Rewrite / Route** rule so `/ws` proxies to your backend Web Service URL, or update `wsUrl` in `frontend/index.html` to point directly to `wss://<your-backend-service>.onrender.com/ws`.
+     - `REDIS_URL` → Internal Redis URL from Step 2
+   - The frontend automatically selects `wss://` over `https://` using `window.location.host/ws`, so no hardcoded backend URL is needed.
 
 ---
 
@@ -227,6 +225,7 @@ You can deploy the stack on [Render](https://render.com/) using managed data ser
 
 | Variable / Constant | Location | Default | Purpose |
 | :--- | :--- | :--- | :--- |
+| `REDIS_URL` | `backend/main.py` | `redis://redis:6379` | Redis connection URL for `redis.asyncio.from_url` |
 | `DATABASE_URL` | `backend/main.py` / `docker-compose.yml` | `postgresql://postgres:postgres@postgres:5432/pixelcanvas` | PostgreSQL DSN for `asyncpg` connection pool |
 | `GRID_SIZE` | `backend/main.py` & `frontend/index.html` | `100` | Width and height of the square canvas (`10,000` pixels) |
 | `COOLDOWN_SECONDS` | `backend/main.py` | `2` | Per-connection rate limit window enforced via Redis `SET EX NX` |

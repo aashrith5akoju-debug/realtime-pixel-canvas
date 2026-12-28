@@ -4,19 +4,23 @@ import os
 import re
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import asyncpg
 import redis.asyncio as aioredis
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.staticfiles import StaticFiles
 
 GRID_SIZE = 100
 COOLDOWN_SECONDS = 2
 REDIS_CANVAS_KEY = "pixel_canvas"
 REDIS_PUBSUB_CHANNEL = "pixel_updates"
 REDIS_ONLINE_KEY = "online_users"
+REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379")
 DATABASE_URL = os.getenv(
     "DATABASE_URL", "postgresql://postgres:postgres@postgres:5432/pixelcanvas"
 )
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 COLOR_PATTERN = re.compile(r"^#[0-9a-fA-F]{3,8}$|^[a-zA-Z]{1,32}$")
 
 
@@ -122,7 +126,7 @@ async def _redis_subscriber() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global redis_client, pg_pool
-    redis_client = aioredis.Redis(host="redis", port=6379, decode_responses=True)
+    redis_client = aioredis.from_url(REDIS_URL, decode_responses=True)
     pg_pool = await asyncpg.create_pool(dsn=DATABASE_URL)
 
     await pg_pool.execute(
@@ -249,3 +253,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
                 await _publish_event({"type": "presence", "count": online_count})
             except Exception:
                 pass
+
+
+if FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
